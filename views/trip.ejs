@@ -1,0 +1,14 @@
+<body>
+<form action="/trips" method="POST">
+<div>
+    <input type="text" name="from" required>
+    <input type="text" name="to" required>
+    <button type="submit" name="tripButton">trip</button>
+</div>
+</form>
+<ul>
+    <% trips.forEach(t => { %>
+        <li><%= t.from %> -> <%= t.to %></li>
+    <% }) %>
+</ul>
+</body>
