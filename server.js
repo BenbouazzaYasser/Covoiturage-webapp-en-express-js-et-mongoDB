@@ -1,141 +1,223 @@
-const express = require('express') // importing the express library
-require('dotenv').config() // for getting credentials safely and not hardcoding them
-const app = express() //declaring your application using the express library installed using npm packages
-const mongoose = require('mongoose') // to get mongoose wrapper for mongodb (npm install mongoose dotenv)
-const User = require("./User.js") // gets the user model from User.js file
-const Trip = require('./Trip.js') // same but for trips
-const jwt = require("jsonwebtoken") // for jwt tokens 
-const cookieParser = require('cookie-parser') // for cookies because we'll need to send jwt trough cookies
-const bcrypt = require('bcryptjs') // for encrypting the passwords before adding them to db
-const {body, validationResult} = require("express-validator") // 2 functions from express-validator to validate the form backend wise
+const express = require('express')
+require('dotenv').config()
+const mongoose = require('mongoose')
+const jwt = require('jsonwebtoken')
+const cookieParser = require('cookie-parser')
+const bcrypt = require('bcryptjs')
+const User = require('./User.js')
+const Trip = require('./Trip.js')
 
-app.set('view engine','ejs') // setting the view engine as ejs to render dynamically data from the routes to HTML
-app.use(express.json()) // to send json data
-app.use(express.static('public')) // to render static pages  
-app.use(express.urlencoded({extended: true})) // to allow access directly to HTML elements
-app.use(cookieParser()); // for our app to be able to use cookies
+const app = express()
+app.set('view engine', 'ejs')
+app.use(express.static('public'))
+app.use(express.urlencoded({ extended: true }))
+app.use(cookieParser())
 
-mongoose.connect(process.env.MONGO_URI).then(
-    () => console.log('Connection to database')).catch(
-        (err) => console.error('Database connection failed:', err.message)) // connecting to mongodb and showing error messages just in case
+mongoose.connect(process.env.MONGO_URI).then(function () {
+    console.log('Connection to database')
+}).catch(function (error) {
+    console.log('Database connection failed:', error.message)
+})
 
-function authenticateToken(req, res, next) { // function to check if the user has the jwt key in the cookies 
-    const token = req.cookies.token; // looks for token in cookies instead of header (long story short, i used jwt for headers before, it's bad)
-    if(!token){
-        return res.status(401).json({ message: 'Authentication token required' }); // no tokie no entry
+// Count accepted passengers on a trip.
+function countAccepted(trip) {
+    let count = 0
+    for (let i = 0; i < trip.requests.length; i++) {
+        if (trip.requests[i].status === 'accepted') {
+            count = count + 1
+        }
     }
-    try{
-        const decodedUser = jwt.verify(token, process.env.JWT_SECRET); 
-        req.user = decodedUser;
-        next();
-    }catch(error){
-        return res.status(403).json({message: 'Invalid or expired token'});
+    return count
+}
+
+// Protect pages that need a logged-in user.
+function requireLogin(req, res, next) {
+    if (!req.cookies.token) {
+        return res.redirect('/login')
+    }
+    try {
+        req.user = jwt.verify(req.cookies.token, process.env.JWT_SECRET)
+        next()
+    } catch (error) {
+        res.clearCookie('token')
+        res.redirect('/login')
     }
 }
 
-app.get('/login', (req,res)=>{ // render the login page on a get request from the user
-    res.render("login")
-})
-
-app.post('/login', async (req, res)=>{ // on a post request from the user
-    try{
-        const {email, password} = req.body
-        const user =  await User.findOne({email: email}) //searches the db and sees if there's a matching record
-        if (!user || !(await bcrypt.compare(password, user.password))) {
-            return res.status(401).json({message: 'Invalid email or password'});
+// Show the logged-in user on the home page when the cookie is valid.
+function optionalUser(req, res, next) {
+    req.user = null
+    if (req.cookies.token) {
+        try {
+            req.user = jwt.verify(req.cookies.token, process.env.JWT_SECRET)
+        } catch (error) {
+            res.clearCookie('token')
         }
-        const token = jwt.sign( // to create the jwt 
-            {  id: user._id, email: user.email },
-            process.env.JWT_SECRET,
-            { expiresIn: '1h' }
-        );
-        res.cookie('token', token, {  // to send the jwt on the cookie
-            httpOnly: true, // sending it trough httpOnly to prevent XSS
-            secure: process.env.NODE_ENV === "production",
-            sameSite: 'strict',
-            maxAge: 3600 * 1000
-        });
-        res.redirect('/');
-    }catch(error){
-        console.error(error);
-        res.status(500).json({ message: 'Server error' });
     }
+    next()
+}
+
+app.get('/', optionalUser, function (req, res) {
+    res.render('home', { user: req.user })
 })
 
-app.get('/signup', (req,res)=>{
-    res.render("signup")
+// ---- Sign up / log in / log out ----
+
+app.get('/signup', function (req, res) {
+    res.render('signup', { error: null, values: { name: '', email: '' } })
 })
 
-app.post('/signup', 
-    [
-    body("name").trim().notEmpty().withMessage("Donnez votre nom"),
-    body("email").trim().notEmpty().withMessage("Donnez votre email").isEmail().withMessage("Email invalide"),
-    body("password").notEmpty().withMessage("Donnez votre mot de passe").isLength({ min: 8 }).withMessage("Mot de passe trop court"),
-    body("password_confirm").custom((value, { req }) => value === req.body.password).withMessage("Les mots de passe ne correspondent pas")
-    ], 
-    async (req, res)=>{
-    try{ // anything in db requires an async function and good to add a try catch
-        const { name, email, password } = req.body; 
-        const validationErrors = validationResult(req) // getting validation results
-        if(!validationErrors.isEmpty()){  // checking if validation results are all there and none are empty
-            return res.status(400).json({ errors: validationErrors.array() }) 
-        }
-        const existingUser = await User.findOne({ email: email }); 
-        if(existingUser) { // for if the user already exists in db
-            return res.status(409).json({ message: 'User already exists' });
-        }
-        const hashedPassword = await bcrypt.hash(password, 10); // using bycript to hash the password
-        const newUser = new User({ // creating user data with hashed password and adding it to db
-            name,
-            email,
-            password: hashedPassword // insering the hashed password instead of normal one into the db
+app.post('/signup', async function (req, res) {
+    const name = req.body.name.trim()
+    const email = req.body.email.trim()
+    const password = req.body.password
+    const values = { name: name, email: email }
+
+    if (name === '' || email === '' || password.length < 8) {
+        return res.status(400).render('signup', {
+            error: 'Remplissez tous les champs (8 caractères minimum pour le mot de passe).',
+            values: values
         })
-        await newUser.save();
-        res.status(201).json({ message: 'User registered successfully' })
-    }catch(error){
-        console.log(error)
-        return res.status(400).json({ message: error.message })
     }
-})
-
-app.get('/',(req, res)=>{ // check if user has the jwt before letting him into the website
-    res.render('home')
-})
-
-app.post('/trips', async (req, res)=>{ 
-    try{
-        const newTrip = new Trip(req.body)
-        res.redirect(`/trips/${newTrip._id}`)
-    }catch(error){
-        console.log(error)
-        res.status(400).json({ message: error.message })
+    if (password !== req.body.password_confirm) {
+        return res.status(400).render('signup', {
+            error: 'Les mots de passe ne correspondent pas.',
+            values: values
+        })
     }
-})
 
-app.get('/trips', authenticateToken, async (req, res)=>{
     try {
-        const trips = await Trip.find() // gets array of trips from db
-        res.render('trip', { trips }) // sends the data to the view
+        const hashedPassword = await bcrypt.hash(password, 10)
+        await User.create({ name: name, email: email, password: hashedPassword })
+        res.redirect('/login')
     } catch (error) {
-        res.status(500).json({ message: error.message })
+        res.status(400).render('signup', {
+            error: 'Ce nom ou cet email est déjà utilisé.',
+            values: values
+        })
     }
 })
 
-app.get('/trips/:id', authenticateToken, async (req, res)=>{
-    try{
-        const trip = await Trip.findById(req.params.id)
-        if(!trip){  
-            return res.status(404).json({message: 'Not found'})
+app.get('/login', function (req, res) {
+    res.render('login', { email: '', error: null })
+})
+
+app.post('/login', async function (req, res) {
+    const email = req.body.email.trim()
+    const user = await User.findOne({ email: email })
+
+    let passwordOk = false
+    if (user) {
+        passwordOk = await bcrypt.compare(req.body.password, user.password)
+    }
+    if (!passwordOk) {
+        return res.status(401).render('login', { email: email, error: 'Email ou mot de passe incorrect.' })
+    }
+
+    const token = jwt.sign({ id: user._id, email: user.email }, process.env.JWT_SECRET, { expiresIn: '1h' })
+    res.cookie('token', token, {
+        httpOnly: true,
+        sameSite: 'strict',
+        maxAge: 3600 * 1000
+    })
+    res.redirect('/')
+})
+
+app.post('/logout', function (req, res) {
+    res.clearCookie('token')
+    res.redirect('/')
+})
+
+// ---- Trips list and seat requests ----
+
+app.get('/trips', requireLogin, async function (req, res) {
+    const trips = await Trip.find({ date: { $gte: new Date() } })
+        .populate('driver', 'name email')
+        .populate('requests.passenger', 'name email')
+        .sort({ date: 1 })
+    res.render('trip', { trips: trips, userId: req.user.id, user: req.user })
+})
+
+app.post('/trips/:id/requests', requireLogin, async function (req, res) {
+    const trip = await Trip.findById(req.params.id)
+    if (!trip || trip.driver.equals(req.user.id) || countAccepted(trip) >= trip.seats) {
+        return res.redirect('/trips')
+    }
+
+    // One request per passenger and per trip.
+    for (let i = 0; i < trip.requests.length; i++) {
+        if (trip.requests[i].passenger.equals(req.user.id)) {
+            return res.redirect('/trips')
         }
-        res.render('trip', {trips : [trip]})
-    }catch(error){
-        console.log(error)
-        res.status(500).json({message: error.message})
     }
+
+    trip.requests.push({ passenger: req.user.id })
+    await trip.save()
+    res.redirect('/trips')
 })
 
-const usersRouter = require('./routes/routes.js') // in case we want more modularity in the future
+// ---- Dashboard: publish trips and answer requests ----
 
-app.use('/routes', usersRouter) 
+async function showDashboard(req, res, status, errorMessage) {
+    const trips = await Trip.find({ driver: req.user.id })
+        .populate('driver', 'name email')
+        .populate('requests.passenger', 'name email')
+        .sort({ _id: -1 })
+    res.status(status).render('dashboard', { trips: trips, user: req.user, error: errorMessage })
+}
 
-app.listen(process.env.PORT || 3000) // port that our app uses
+app.get('/dashboard', requireLogin, async function (req, res) {
+    await showDashboard(req, res, 200, null)
+})
+
+app.post('/dashboard/trips', requireLogin, async function (req, res) {
+    const from = req.body.from.trim()
+    const to = req.body.to.trim()
+    const date = new Date(req.body.date)
+    const seats = Number(req.body.seats)
+    const price = Number(req.body.price || 0)
+
+    if (from === '' || to === '' || isNaN(date.getTime()) || date <= new Date() ||
+        isNaN(seats) || seats < 1 || seats > 8 || isNaN(price) || price < 0) {
+        return await showDashboard(req, res, 400, 'Vérifiez le départ, l’arrivée, la date (dans le futur), les places et le prix.')
+    }
+
+    await Trip.create({
+        from: from,
+        to: to,
+        date: date,
+        seats: seats,
+        price: price,
+        driver: req.user.id
+    })
+    res.redirect('/dashboard')
+})
+
+app.post('/dashboard/requests/:tripId/:requestId/:action', requireLogin, async function (req, res) {
+    const trip = await Trip.findById(req.params.tripId)
+    if (!trip || !trip.driver.equals(req.user.id)) {
+        return res.redirect('/dashboard')
+    }
+
+    const request = trip.requests.id(req.params.requestId)
+    if (!request) {
+        return res.redirect('/dashboard')
+    }
+
+    if (req.params.action === 'accept') {
+        if (countAccepted(trip) >= trip.seats) {
+            return res.redirect('/dashboard')
+        }
+        request.status = 'accepted'
+    } else {
+        request.status = 'rejected'
+    }
+
+    await trip.save()
+    res.redirect('/dashboard')
+})
+
+const port = process.env.PORT || 3000
+app.listen(port, function () {
+    console.log('Server running on port ' + port)
+})

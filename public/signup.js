@@ -1,38 +1,35 @@
 let btn = document.getElementById('button')
 let message = document.getElementById('message')
-const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
-const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/
+let emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
+let passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/
+let nameInput = document.getElementById('signup-name')
+let emailInput = document.getElementById('signup-email')
+let passwordInput = document.getElementById('signup-password')
+let confirmInput = document.getElementById('signup-confirm')
 
-const nameInput = document.getElementById('signup-name')
-const emailInput = document.getElementById('signup-email')
-const passwordInput = document.getElementById('signup-password')
-const confirmInput = document.getElementById('signup-confirm')
-
-function validate(){
+function validate() {
     let name = nameInput.value.trim()
     let email = emailInput.value.trim()
     let password = passwordInput.value
     let confirm = confirmInput.value
 
-    if(name === "" || email === "" || password === "" || confirm === ""){
-        message.textContent = "Saisir tout les champs"
+    if (name === '' || email === '' || password === '' || confirm === '') {
+        message.textContent = 'Saisir tous les champs'
         btn.disabled = true
-    }
-    else if(!emailRegex.test(email) || !passwordRegex.test(password)){
-        message.textContent = "email ou mot de passe invalide"
+    } else if (!emailRegex.test(email) || !passwordRegex.test(password)) {
+        message.textContent = 'Email ou mot de passe invalide'
         btn.disabled = true
-    }
-    else if(password !== confirm){
-        message.textContent = "les mots de passe ne correspondent pas"
+    } else if (password !== confirm) {
+        message.textContent = 'Les mots de passe ne correspondent pas'
         btn.disabled = true
-    }
-    else{
-        message.textContent = ""
+    } else {
+        message.className = 'message'
+        message.textContent = ''
         btn.disabled = false
     }
-
 }
 
-;[nameInput, emailInput, passwordInput, confirmInput].forEach(function(input){
-    input.addEventListener("input", validate)
-})
+nameInput.addEventListener('input', validate)
+emailInput.addEventListener('input', validate)
+passwordInput.addEventListener('input', validate)
+confirmInput.addEventListener('input', validate)

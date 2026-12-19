@@ -17,4 +17,6 @@ const userSchema = new mongoose.Schema({
     }
 })
 
-module.exports = mongoose.model("User", userSchema) // creates the model for our schema
+const User = mongoose.model("User", userSchema) // creates the model for our schema
+
+module.exports = User

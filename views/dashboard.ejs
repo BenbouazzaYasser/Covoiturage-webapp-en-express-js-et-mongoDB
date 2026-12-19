@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Tableau de bord — CovoitGo</title>
+  <link rel="stylesheet" href="/dashboard.css">
+</head>
+
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="/">CovoitGo</a>
+
+      <nav class="topnav" aria-label="Navigation principale">
+        <a href="/trips">Trajets</a>
+        <a href="/dashboard" aria-current="page">Tableau de bord</a>
+        <a href="/">Accueil</a>
+      </nav>
+
+      <div class="account">
+        <span class="account-role">Mon compte</span>
+        <span class="account-email"><%= user.email %></span>
+      </div>
+    </header>
+
+    <main class="main">
+      <%
+      const LABELS = { pending: 'En attente', accepted: 'Acceptée', rejected: 'Refusée' }
+
+      function formatDate(date) {
+        if (!date) {
+          return 'Date à définir'
+        }
+        return new Date(date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+      }
+
+      function formatPrice(price) {
+        if (!price) {
+          return 'Gratuit'
+        }
+        return price + ' €'
+      }
+      %>
+
+      <section class="page-head">
+        <div>
+          <p class="kicker">Espace personnel</p>
+          <h1 class="title">Tableau de bord</h1>
+          <p class="subtitle">Publiez vos propres trajets et répondez aux demandes de places.</p>
+        </div>
+        <a class="btn btn-accept" href="/trips">Trouver un trajet</a>
+      </section>
+
+      <% if (locals.error) { %>
+        <p class="flash flash-error" role="alert"><%= error %></p>
+      <% } %>
+
+      <div class="layout">
+        <section class="card" id="publier" aria-labelledby="publish-title">
+          <div class="card-head">
+            <p class="kicker">Nouveau trajet</p>
+            <h2 class="card-title" id="publish-title">Publier un trajet</h2>
+          </div>
+
+          <form action="/dashboard/trips" method="post">
+            <div class="field">
+              <label for="trip-from">Départ</label>
+              <input type="text" id="trip-from" name="from" placeholder="Paris" autocomplete="off" required>
+            </div>
+
+            <div class="field">
+              <label for="trip-to">Arrivée</label>
+              <input type="text" id="trip-to" name="to" placeholder="Lyon" autocomplete="off" required>
+            </div>
+
+            <div class="field">
+              <label for="trip-date">Date et heure de départ</label>
+              <input type="datetime-local" id="trip-date" name="date" required>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="trip-seats">Places</label>
+                <input type="number" id="trip-seats" name="seats" min="1" max="8" step="1" value="3" required>
+              </div>
+
+              <div class="field">
+                <label for="trip-price">Prix / place (€)</label>
+                <input type="number" id="trip-price" name="price" min="0" step="0.5" placeholder="0">
+              </div>
+            </div>
+
+            <p class="hint">Laissez le prix vide pour proposer un trajet gratuit. La date doit être dans le futur.</p>
+
+            <button type="submit" class="btn btn-primary">Publier le trajet</button>
+          </form>
+        </section>
+
+        <section class="trips" aria-labelledby="trips-title">
+          <div class="section-head">
+            <div>
+              <p class="kicker">Vos annonces</p>
+              <h2 class="card-title" id="trips-title">Mes trajets</h2>
+            </div>
+          </div>
+
+          <% if (trips.length === 0) { %>
+            <div class="empty-state">
+              <p class="empty-title">Aucun trajet publié</p>
+              <p class="empty-text">Remplissez le formulaire pour proposer votre première place.</p>
+            </div>
+          <% } %>
+
+          <div class="trip-list">
+            <% for (let i = 0; i < trips.length; i++) {
+                 const trip = trips[i]
+                 let accepted = 0
+                 for (let j = 0; j < trip.requests.length; j++) {
+                   if (trip.requests[j].status === 'accepted') {
+                     accepted = accepted + 1
+                   }
+                 }
+                 const remaining = trip.seats - accepted
+
+                 let badgeClass = 'badge-open'
+                 let badgeText = 'Ouvert'
+                 if (remaining === 0) {
+                   badgeClass = 'badge-full'
+                   badgeText = 'Complet'
+                 }
+            %>
+              <article class="trip">
+                <header class="trip-head">
+                  <div class="trip-route">
+                    <h3 class="trip-title">
+                      <span><%= trip.from %></span>
+                      <span class="arrow" aria-hidden="true">→</span>
+                      <span><%= trip.to %></span>
+                    </h3>
+                    <p class="trip-meta">
+                      <span><%= formatDate(trip.date) %></span>
+                      <span aria-hidden="true">·</span>
+                      <span><%= formatPrice(trip.price) %></span>
+                      <span aria-hidden="true">·</span>
+                      <span><%= accepted %> / <%= trip.seats %> places</span>
+                    </p>
+                  </div>
+                  <span class="badge <%= badgeClass %>"><%= badgeText %></span>
+                </header>
+
+                <div class="requests-head">
+                  <h4 class="requests-title">Demandes</h4>
+                </div>
+
+                <% if (trip.requests.length === 0) { %>
+                  <p class="requests-empty">Aucune demande pour le moment.</p>
+                <% } %>
+
+                <ul class="requests">
+                  <% for (let j = 0; j < trip.requests.length; j++) {
+                       const request = trip.requests[j]
+                       let name = 'Passager'
+                       if (request.passenger) {
+                         name = request.passenger.name
+                       }
+                  %>
+                    <li class="request request-<%= request.status %>">
+                      <div class="request-who">
+                        <span class="avatar" aria-hidden="true"><%= name.charAt(0).toUpperCase() %></span>
+                        <div class="request-id">
+                          <strong><%= name %></strong>
+                          <% if (request.passenger && request.passenger.email) { %>
+                            <span><%= request.passenger.email %></span>
+                          <% } %>
+                        </div>
+                      </div>
+
+                      <span class="badge badge-request-<%= request.status %>"><%= LABELS[request.status] %></span>
+
+                      <% if (request.status === 'pending') { %>
+                        <div class="request-actions">
+                          <% if (remaining > 0) { %>
+                            <form action="/dashboard/requests/<%= trip._id %>/<%= request._id %>/accept" method="post">
+                              <button type="submit" class="btn btn-accept">Accepter</button>
+                            </form>
+                          <% } %>
+                          <form action="/dashboard/requests/<%= trip._id %>/<%= request._id %>/reject" method="post">
+                            <button type="submit" class="btn btn-reject">Refuser</button>
+                          </form>
+                        </div>
+                      <% } %>
+                    </li>
+                  <% } %>
+                </ul>
+
+                <% if (remaining === 0) { %>
+                  <p class="trip-note">Ce trajet est complet.</p>
+                <% } %>
+              </article>
+            <% } %>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

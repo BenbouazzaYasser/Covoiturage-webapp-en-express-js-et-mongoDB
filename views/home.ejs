@@ -3,210 +3,45 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CovoitGo — Covoiturage</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <meta name="color-scheme" content="dark">
+  <title>CovoitGo — Covoiturage entre particuliers</title>
+  <link rel="stylesheet" href="/home.css">
 </head>
 
-<body class="bg-body-tertiary">
-  <header class="navbar navbar-expand-lg bg-body border-bottom">
-    <div class="container">
-      <a class="navbar-brand fw-semibold" href="/">CovoitGo</a>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">CovoitGo</a>
 
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-nav"
-              aria-controls="main-nav" aria-expanded="false" aria-label="Ouvrir la navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-
-      <div class="collapse navbar-collapse" id="main-nav">
-        <nav class="navbar-nav mx-auto" aria-label="Navigation principale">
-          <a class="nav-link" href="#comment">Comment ça marche</a>
-          <a class="nav-link" href="#trajets">Trajets populaires</a>
-          <a class="nav-link" href="#avantages">Avantages</a>
-        </nav>
-
-        <div class="d-flex flex-column flex-lg-row gap-2 mt-3 mt-lg-0">
-          <a class="btn btn-outline-primary" href="/login">Connexion</a>
-          <a class="btn btn-primary" href="/signup">S'inscrire</a>
-        </div>
-      </div>
+    <div class="header-actions">
+      <% if (user) { %>
+        <span class="account" title="<%= user.email %>">
+          <span class="account-dot" aria-hidden="true"></span>
+          <span class="account-name"><%= user.email %></span>
+        </span>
+        <form class="logout-form" action="/logout" method="post">
+          <button type="submit" class="logout-btn">Déconnexion</button>
+        </form>
+      <% } else { %>
+        <a class="login-link" href="/login">Connexion</a>
+        <a class="header-cta" href="/signup">S'inscrire</a>
+      <% } %>
     </div>
   </header>
 
-  <main class="container py-5">
-    <section class="py-4 py-lg-5 text-center">
-      <h1 class="display-5 fw-semibold">Partagez la route, partagez les frais.</h1>
-      <p class="lead text-body-secondary mx-auto mb-4" style="max-width: 720px;">
-        Trouvez un trajet en quelques secondes, réservez votre place et voyagez
-        à petit prix avec des conducteurs vérifiés partout en France.
+  <main class="site-main">
+    <section class="hero">
+      <p class="eyebrow">Covoiturage entre particuliers</p>
+      <h1>Partagez la route, partagez les frais.</h1>
+      <p class="hero-lede">
+        Vous conduisez ? Publiez votre trajet. Vous voyagez ?
+        Trouvez une place sur le trajet d'un autre membre.
       </p>
 
-      <form class="card shadow-sm mx-auto text-start" action="/recherche" method="get"
-            role="search" aria-label="Rechercher un trajet" style="max-width: 900px;">
-        <div class="card-body">
-          <div class="row g-3 align-items-end">
-            <div class="col-12 col-md-6 col-lg-3">
-              <label class="form-label" for="from">Départ</label>
-              <input class="form-control" type="text" id="from" name="from" placeholder="Paris" autocomplete="off" required>
-            </div>
-
-            <div class="col-12 col-md-6 col-lg-3">
-              <label class="form-label" for="to">Arrivée</label>
-              <input class="form-control" type="text" id="to" name="to" placeholder="Lyon" autocomplete="off" required>
-            </div>
-
-            <div class="col-12 col-md-6 col-lg-3">
-              <label class="form-label" for="date">Date</label>
-              <input class="form-control" type="date" id="date" name="date" required>
-            </div>
-
-            <div class="col-6 col-md-3 col-lg-1">
-              <label class="form-label" for="seats">Passagers</label>
-              <select class="form-select" id="seats" name="seats">
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
-              </select>
-            </div>
-
-            <div class="col-12 col-lg-2">
-              <button type="submit" class="btn btn-primary w-100">Rechercher</button>
-            </div>
-          </div>
-        </div>
-      </form>
-    </section>
-
-    <section id="comment" class="py-5">
-      <h2 class="mb-2">Comment ça marche ?</h2>
-      <p class="text-body-secondary mb-4">Trois étapes suffisent pour votre prochain voyage.</p>
-
-      <div class="row g-4">
-        <div class="col-12 col-md-4">
-          <article class="card h-100 shadow-sm">
-            <div class="card-body">
-              <h3 class="h5">1. Recherchez</h3>
-              <p class="card-text text-body-secondary mb-0">Indiquez votre ville de départ, votre destination et la date de votre trajet.</p>
-            </div>
-          </article>
-        </div>
-
-        <div class="col-12 col-md-4">
-          <article class="card h-100 shadow-sm">
-            <div class="card-body">
-              <h3 class="h5">2. Réservez</h3>
-              <p class="card-text text-body-secondary mb-0">Choisissez le trajet qui vous convient et réservez votre place en un clic.</p>
-            </div>
-          </article>
-        </div>
-
-        <div class="col-12 col-md-4">
-          <article class="card h-100 shadow-sm">
-            <div class="card-body">
-              <h3 class="h5">3. Voyagez</h3>
-              <p class="card-text text-body-secondary mb-0">Retrouvez votre conducteur au point de rendez-vous et profitez du voyage.</p>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section id="trajets" class="py-5">
-      <h2 class="mb-2">Trajets populaires</h2>
-      <p class="text-body-secondary mb-4">Les itinéraires les plus recherchés cette semaine.</p>
-
-      <div class="row g-4">
-        <div class="col-12 col-md-4">
-          <article class="card h-100 shadow-sm">
-            <div class="card-body d-flex flex-column">
-              <h3 class="h5">Paris → Lyon</h3>
-              <p class="text-body-secondary mb-1">Demain · 08:30 · 2 places</p>
-              <p class="mb-1">Camille M. · ★★★★★ 4,9</p>
-              <p class="fs-5 fw-semibold mb-3">25 €</p>
-              <a class="btn btn-outline-primary mt-auto" href="/trajet/1">Voir le trajet</a>
-            </div>
-          </article>
-        </div>
-
-        <div class="col-12 col-md-4">
-          <article class="card h-100 shadow-sm">
-            <div class="card-body d-flex flex-column">
-              <h3 class="h5">Bordeaux → Toulouse</h3>
-              <p class="text-body-secondary mb-1">Vendredi · 17:00 · 3 places</p>
-              <p class="mb-1">Lucas B. · ★★★★★ 4,8</p>
-              <p class="fs-5 fw-semibold mb-3">15 €</p>
-              <a class="btn btn-outline-primary mt-auto" href="/trajet/2">Voir le trajet</a>
-            </div>
-          </article>
-        </div>
-
-        <div class="col-12 col-md-4">
-          <article class="card h-100 shadow-sm">
-            <div class="card-body d-flex flex-column">
-              <h3 class="h5">Lille → Paris</h3>
-              <p class="text-body-secondary mb-1">Samedi · 09:15 · 1 place</p>
-              <p class="mb-1">Sophie D. · ★★★★☆ 4,6</p>
-              <p class="fs-5 fw-semibold mb-3">12 €</p>
-              <a class="btn btn-outline-primary mt-auto" href="/trajet/3">Voir le trajet</a>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section id="avantages" class="py-5">
-      <h2 class="mb-2">Pourquoi choisir CovoitGo ?</h2>
-      <p class="text-body-secondary mb-4">Voyager ensemble, c'est plus économique et plus agréable.</p>
-
-      <div class="row g-4">
-        <div class="col-12 col-sm-6 col-lg-3">
-          <article class="card h-100 shadow-sm">
-            <div class="card-body">
-              <h3 class="h5">Économique</h3>
-              <p class="card-text text-body-secondary mb-0">Partagez les frais de carburant et de péage, jusqu'à 70 % moins cher qu'un billet de train.</p>
-            </div>
-          </article>
-        </div>
-
-        <div class="col-12 col-sm-6 col-lg-3">
-          <article class="card h-100 shadow-sm">
-            <div class="card-body">
-              <h3 class="h5">Vérifié</h3>
-              <p class="card-text text-body-secondary mb-0">Chaque profil est contrôlé : permis, pièce d'identité et avis laissés par la communauté.</p>
-            </div>
-          </article>
-        </div>
-
-        <div class="col-12 col-sm-6 col-lg-3">
-          <article class="card h-100 shadow-sm">
-            <div class="card-body">
-              <h3 class="h5">Partout en France</h3>
-              <p class="card-text text-body-secondary mb-0">Des milliers de trajets chaque jour, des grandes villes aux petites communes.</p>
-            </div>
-          </article>
-        </div>
-
-        <div class="col-12 col-sm-6 col-lg-3">
-          <article class="card h-100 shadow-sm">
-            <div class="card-body">
-              <h3 class="h5">Écologique</h3>
-              <p class="card-text text-body-secondary mb-0">Moins de voitures sur la route, c'est moins de CO₂ rejeté dans l'atmosphère.</p>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="py-5">
-      <div class="card shadow-sm text-center">
-        <div class="card-body py-5">
-          <h2 class="mb-2">Vous prenez la route ?</h2>
-          <p class="text-body-secondary mb-4">Publiez votre trajet gratuitement et partagez les frais avec des passagers.</p>
-          <a class="btn btn-primary" href="/publier">Publier un trajet</a>
-        </div>
+      <div class="hero-actions">
+        <a class="btn-light" href="/dashboard#publier">Publier un trajet</a>
+        <a class="btn-outline" href="/trips">Trouver un trajet</a>
       </div>
     </section>
   </main>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

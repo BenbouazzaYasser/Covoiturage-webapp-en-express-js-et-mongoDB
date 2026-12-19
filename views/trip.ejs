@@ -1,14 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Trajets — CovoitGo</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="/trips.css">
+</head>
+
 <body>
-<form action="/trips" method="POST">
-<div>
-    <input type="text" name="from" required>
-    <input type="text" name="to" required>
-    <button type="submit" name="tripButton">trip</button>
-</div>
-</form>
-<ul>
-    <% trips.forEach(t => { %>
-        <li><%= t.from %> -> <%= t.to %></li>
-    <% }) %>
-</ul>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="/">CovoitGo</a>
+
+      <nav class="topnav" aria-label="Navigation principale">
+        <a href="/trips" aria-current="page">Trajets</a>
+        <a href="/dashboard">Tableau de bord</a>
+        <a href="/">Accueil</a>
+      </nav>
+
+      <div class="account">
+        <span class="account-email"><%= user.email %></span>
+        <form class="logout-form" action="/logout" method="post">
+          <button type="submit" class="logout-btn">Déconnexion</button>
+        </form>
+      </div>
+    </header>
+
+    <main class="main">
+      <%
+      const LABELS = { pending: 'En attente', accepted: 'Acceptée', rejected: 'Refusée' }
+
+      function formatDate(date) {
+        if (!date) {
+          return 'Date à définir'
+        }
+        return new Date(date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+      }
+
+      function formatPrice(price) {
+        if (!price) {
+          return 'Gratuit'
+        }
+        return price + ' €'
+      }
+      %>
+
+      <section class="page-head">
+        <div>
+          <p class="kicker">Covoiturage</p>
+          <h1 class="title">Trajets disponibles</h1>
+          <p class="subtitle">Choisissez un trajet et demandez une place au conducteur.</p>
+        </div>
+        <a class="btn btn-ghost" href="/dashboard#publier">Publier un trajet</a>
+      </section>
+
+      <% if (trips.length === 0) { %>
+        <div class="empty-state">
+          <p class="empty-title">Aucun trajet pour le moment</p>
+          <p class="empty-text">Revenez bientôt, ou publiez votre propre trajet.</p>
+          <a class="link" href="/dashboard#publier">Publier un trajet</a>
+        </div>
+      <% } else { %>
+        <div id="map" class="map" aria-label="Carte des trajets"></div>
+      <% } %>
+
+      <ul class="trip-list">
+        <% for (let i = 0; i < trips.length; i++) {
+             const trip = trips[i]
+             let accepted = 0
+             let myRequest = null
+
+             for (let j = 0; j < trip.requests.length; j++) {
+               const request = trip.requests[j]
+               if (request.status === 'accepted') {
+                 accepted = accepted + 1
+               }
+               if (request.passenger && request.passenger._id.toString() === userId) {
+                 myRequest = request
+               }
+             }
+
+             const remaining = trip.seats - accepted
+             let isOwner = false
+             if (trip.driver && trip.driver._id.toString() === userId) {
+               isOwner = true
+             }
+        %>
+          <li class="trip" data-from="<%= trip.from %>" data-to="<%= trip.to %>">
+            <div class="trip-route">
+              <h2 class="trip-title">
+                <span><%= trip.from %></span>
+                <span class="arrow" aria-hidden="true">→</span>
+                <span><%= trip.to %></span>
+              </h2>
+              <p class="trip-meta">
+                <span><%= formatDate(trip.date) %></span>
+                <% if (trip.driver) { %>
+                  <span aria-hidden="true">·</span>
+                  <span>Conducteur : <%= trip.driver.name %></span>
+                <% } %>
+              </p>
+            </div>
+
+            <dl class="facts">
+              <div>
+                <dt>Prix</dt>
+                <dd><%= formatPrice(trip.price) %></dd>
+              </div>
+              <div>
+                <dt>Places</dt>
+                <dd><%= remaining %> / <%= trip.seats %></dd>
+              </div>
+            </dl>
+
+            <div class="trip-action">
+              <% if (isOwner) { %>
+                <span class="badge badge-owner">Votre trajet</span>
+                <a class="link" href="/dashboard">Gérer les demandes</a>
+              <% } else if (!trip.driver) { %>
+                <span class="badge">Indisponible</span>
+              <% } else if (myRequest) { %>
+                <span class="badge badge-<%= myRequest.status %>"><%= LABELS[myRequest.status] %></span>
+              <% } else if (remaining <= 0) { %>
+                <span class="badge badge-full">Complet</span>
+              <% } else { %>
+                <form action="/trips/<%= trip._id %>/requests" method="post">
+                  <button type="submit" class="btn btn-primary">Demander une place</button>
+                </form>
+              <% } %>
+            </div>
+          </li>
+        <% } %>
+      </ul>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/maps.js"></script>
 </body>
+</html>
