@@ -1,33 +1,36 @@
 let btn = document.getElementById('button')
 let message = document.getElementById('message')
-const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
+let emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
+let emailInput = document.getElementById('login-email')
+let passwordInput = document.getElementById('login-password')
 
-const emailInput = document.getElementById('login-email')
-const passwordInput = document.getElementById('login-password')
-
-function validate(showError){
+function validate(showError) {
     let email = emailInput.value.trim()
     let password = passwordInput.value
 
-    if(email === "" || password === ""){
-        if(showError !== false) message.textContent = "Saisir tout les champs"
+    if (email === '' || password === '') {
+        if (showError !== false) {
+            message.textContent = 'Saisir tous les champs'
+        }
         btn.disabled = true
-    }
-    else if(!emailRegex.test(email)){
-        if(showError !== false) message.textContent = "email invalide"
+    } else if (!emailRegex.test(email)) {
+        if (showError !== false) {
+            message.textContent = 'Email invalide'
+        }
         btn.disabled = true
-    }
-    else{
-        message.textContent = ""
+    } else {
+        message.className = 'message'
+        message.textContent = ''
         btn.disabled = false
     }
-
 }
 
-;[emailInput, passwordInput].forEach(function(input){
-    input.addEventListener("input", function(){
-        validate()
-    })
+emailInput.addEventListener('input', function () {
+    validate()
 })
 
-validate(false) // sets the correct state after autofill without showing an error
+passwordInput.addEventListener('input', function () {
+    validate()
+})
+
+validate(false) // set the button state after autofill without showing an error
