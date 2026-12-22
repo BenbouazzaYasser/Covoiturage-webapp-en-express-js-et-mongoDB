@@ -1,68 +1,62 @@
-<%
-let messageClass = 'message'
-let messageText = ''
-if (error) {
-  messageClass = 'message is-error'
-  messageText = error
-}
-%>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="dark">
-  <title>Log in — Covoiturage</title>
-  <link rel="stylesheet" href="/login.css">
-  <script src="/login.js" defer></script>
+  <title>Connexion — CovoitGo</title>
+  <link rel="stylesheet" href="/pico.classless.min.css">
 </head>
-
 <body>
-  <div class="shell">
-    <header class="topbar">
-      <a class="brand" href="/">Covoiturage</a>
-      <span class="topbar-note">Account / 01</span>
-    </header>
 
-    <main class="main">
-      <section class="card">
-        <div class="card-head">
-          <p class="kicker">Connexion</p>
-          <h1 class="title">Log in</h1>
-        </div>
+<header>
+  <nav>
+    <ul>
+      <li><a href="/"><strong>CovoitGo</strong></a></li>
+    </ul>
+    <ul>
+      <li><a href="/">Accueil</a></li>
+      <li><a href="/trips">Trajets</a></li>
+      <li><a href="/dashboard">Tableau de bord</a></li>
+    </ul>
+    <ul>
+      <% if (locals.user) { %>
+        <li><span><%= user.email %></span></li>
+        <li>
+          <form action="/logout" method="post">
+            <button type="submit">Déconnexion</button>
+          </form>
+        </li>
+      <% } else { %>
+        <li><a href="/login">Connexion</a></li>
+        <li><a href="/signup">Inscription</a></li>
+      <% } %>
+    </ul>
+  </nav>
+</header>
 
-        <form id="login-form" action="/login" method="post" novalidate>
-          <div class="field">
-            <label for="login-email">Email address</label>
-            <input type="email" id="login-email" name="email"
-                   value="<%= email %>"
-                   placeholder="you@example.com" autocomplete="email" required>
-          </div>
+<main>
+  <article style="max-width: 480px; margin: 0 auto">
+    <h1>Connexion</h1>
 
-          <div class="field">
-            <label for="login-password">Password</label>
-            <input type="password" id="login-password" name="password"
-                   autocomplete="current-password" minlength="8" required>
-          </div>
+    <% if (error) { %>
+      <p role="alert"><strong><%= error %></strong></p>
+    <% } %>
 
-          <div class="row">
-            <label class="check">
-              <input type="checkbox" name="remember" value="1">
-              <span>Remember me</span>
-            </label>
-            <a class="link" href="/forgot-password">Forgot password?</a>
-          </div>
+    <form action="/login" method="post">
+      <label for="login-email">Adresse email</label>
+      <input type="email" id="login-email" name="email"
+             value="<%= email %>" autocomplete="email" required>
 
-          <button type="submit" id="button" class="btn" disabled>Log in</button>
+      <label for="login-password">Mot de passe</label>
+      <input type="password" id="login-password" name="password"
+             autocomplete="current-password" minlength="8" required>
 
-          <p id="message" class="<%= messageClass %>" role="status" aria-live="polite"><%= messageText %></p>
-        </form>
+      <button type="submit">Se connecter</button>
+    </form>
 
-        <p class="card-foot">
-          No account? <a class="link" href="/signup">Sign up</a>
-        </p>
-      </section>
-    </main>
-  </div>
+    <p>Pas encore de compte ? <a href="/signup">Inscrivez-vous</a></p>
+  </article>
+</main>
+
 </body>
 </html>

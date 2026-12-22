@@ -3,45 +3,51 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="dark">
   <title>CovoitGo — Covoiturage entre particuliers</title>
-  <link rel="stylesheet" href="/home.css">
+  <link rel="stylesheet" href="/pico.classless.min.css">
 </head>
-
 <body>
-  <header class="site-header">
-    <a class="brand" href="/">CovoitGo</a>
 
-    <div class="header-actions">
-      <% if (user) { %>
-        <span class="account" title="<%= user.email %>">
-          <span class="account-dot" aria-hidden="true"></span>
-          <span class="account-name"><%= user.email %></span>
-        </span>
-        <form class="logout-form" action="/logout" method="post">
-          <button type="submit" class="logout-btn">Déconnexion</button>
-        </form>
+<header>
+  <nav>
+    <ul>
+      <li><a href="/"><strong>CovoitGo</strong></a></li>
+    </ul>
+    <ul>
+      <li><a href="/">Accueil</a></li>
+      <li><a href="/trips">Trajets</a></li>
+      <li><a href="/dashboard">Tableau de bord</a></li>
+    </ul>
+    <ul>
+      <% if (locals.user) { %>
+        <li><span><%= user.email %></span></li>
+        <li>
+          <form action="/logout" method="post">
+            <button type="submit">Déconnexion</button>
+          </form>
+        </li>
       <% } else { %>
-        <a class="login-link" href="/login">Connexion</a>
-        <a class="header-cta" href="/signup">S'inscrire</a>
+        <li><a href="/login">Connexion</a></li>
+        <li><a href="/signup">Inscription</a></li>
       <% } %>
-    </div>
-  </header>
+    </ul>
+  </nav>
+</header>
 
-  <main class="site-main">
-    <section class="hero">
-      <p class="eyebrow">Covoiturage entre particuliers</p>
-      <h1>Partagez la route, partagez les frais.</h1>
-      <p class="hero-lede">
-        Vous conduisez ? Publiez votre trajet. Vous voyagez ?
-        Trouvez une place sur le trajet d'un autre membre.
-      </p>
+<main>
+  <p><strong>Covoiturage entre particuliers</strong></p>
+  <h1>Partagez la route, partagez les frais.</h1>
+  <p>
+    Vous conduisez ? Publiez votre trajet. Vous voyagez ?
+    Trouvez une place sur le trajet d'un autre membre.
+  </p>
+  <p>
+    <a href="/dashboard#publier" role="button">Publier un trajet</a>
+  </p>
+  <p>
+    <a href="/trips">Trouver un trajet</a>
+  </p>
+</main>
 
-      <div class="hero-actions">
-        <a class="btn-light" href="/dashboard#publier">Publier un trajet</a>
-        <a class="btn-outline" href="/trips">Trouver un trajet</a>
-      </div>
-    </section>
-  </main>
 </body>
 </html>

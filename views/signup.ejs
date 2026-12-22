@@ -1,81 +1,71 @@
-<%
-let messageClass = 'message'
-let messageText = ''
-if (error) {
-  messageClass = 'message is-error'
-  messageText = error
-}
-%>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="dark">
-  <title>Sign up — Covoiturage</title>
-  <link rel="stylesheet" href="/signup.css">
-  <script src="/signup.js" defer></script>
+  <title>Inscription — CovoitGo</title>
+  <link rel="stylesheet" href="/pico.classless.min.css">
 </head>
-
 <body>
-  <div class="shell">
-    <header class="topbar">
-      <a class="brand" href="/">Covoiturage</a>
-      <span class="topbar-note">Account / 02</span>
-    </header>
 
-    <main class="main">
-      <section class="card">
-        <div class="card-head">
-          <p class="kicker">Inscription</p>
-          <h1 class="title">Sign up</h1>
-        </div>
+<header>
+  <nav>
+    <ul>
+      <li><a href="/"><strong>CovoitGo</strong></a></li>
+    </ul>
+    <ul>
+      <li><a href="/">Accueil</a></li>
+      <li><a href="/trips">Trajets</a></li>
+      <li><a href="/dashboard">Tableau de bord</a></li>
+    </ul>
+    <ul>
+      <% if (locals.user) { %>
+        <li><span><%= user.email %></span></li>
+        <li>
+          <form action="/logout" method="post">
+            <button type="submit">Déconnexion</button>
+          </form>
+        </li>
+      <% } else { %>
+        <li><a href="/login">Connexion</a></li>
+        <li><a href="/signup">Inscription</a></li>
+      <% } %>
+    </ul>
+  </nav>
+</header>
 
-        <form id="signup-form" action="/signup" method="post" novalidate>
-          <div class="field">
-            <label for="signup-name">Full name</label>
-            <input type="text" id="signup-name" name="name"
-                   value="<%= values.name %>"
-                   placeholder="Jane Doe" autocomplete="name" required>
-          </div>
+<main>
+  <article style="max-width: 480px; margin: 0 auto">
+    <h1>Inscription</h1>
 
-          <div class="field">
-            <label for="signup-email">Email address</label>
-            <input type="email" id="signup-email" name="email"
-                   value="<%= values.email %>"
-                   placeholder="you@example.com" autocomplete="email" required>
-          </div>
+    <% if (error) { %>
+      <p role="alert"><strong><%= error %></strong></p>
+    <% } %>
 
-          <div class="field">
-            <label for="signup-password">Password</label>
-            <input type="password" id="signup-password" name="password"
-                   autocomplete="new-password" minlength="8" required>
-            <p class="hint">8+ chars · upper · lower · number · symbol</p>
-          </div>
+    <form action="/signup" method="post">
+      <label for="signup-name">Nom complet</label>
+      <input type="text" id="signup-name" name="name"
+             value="<%= values.name %>" autocomplete="name" required>
 
-          <div class="field">
-            <label for="signup-confirm">Confirm password</label>
-            <input type="password" id="signup-confirm" name="password_confirm"
-                   autocomplete="new-password" minlength="8" required>
-          </div>
+      <label for="signup-email">Adresse email</label>
+      <input type="email" id="signup-email" name="email"
+             value="<%= values.email %>" autocomplete="email" required>
 
-          <div class="row">
-            <label class="check">
-              <input type="checkbox" name="terms" value="1" required>
-              <span>I agree to the terms</span>
-            </label>
-          </div>
+      <label for="signup-password">Mot de passe</label>
+      <input type="password" id="signup-password" name="password"
+             autocomplete="new-password" minlength="8" required>
+      <p><small>8 caractères minimum.</small></p>
 
-          <button type="submit" id="button" class="btn" disabled>Create account</button>
+      <label for="signup-confirm">Confirmer le mot de passe</label>
+      <input type="password" id="signup-confirm" name="password_confirm"
+             autocomplete="new-password" minlength="8" required>
 
-          <p id="message" class="<%= messageClass %>" role="status" aria-live="polite"><%= messageText %></p>
-        </form>
+      <button type="submit">Créer le compte</button>
+    </form>
 
-        <p class="card-foot">
-          Already have an account? <a class="link" href="/login">Log in</a>
-        </p>
-      </section>
-    </main>
-  </div>
+    <p>Déjà un compte ? <a href="/login">Connectez-vous</a></p>
+  </article>
+</main>
+
 </body>
 </html>
