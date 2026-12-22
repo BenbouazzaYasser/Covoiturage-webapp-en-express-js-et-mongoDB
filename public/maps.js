@@ -31,7 +31,7 @@ if (mapElement) {
         'aix-en-provence': [43.5297, 5.4474]
     }
 
-    let tripElements = document.querySelectorAll('.trip[data-from]')
+    let tripElements = document.querySelectorAll('[data-from][data-to]')
     let shownCities = {}
     let points = []
 
