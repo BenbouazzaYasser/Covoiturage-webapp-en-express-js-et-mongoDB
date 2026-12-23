@@ -6,9 +6,17 @@ const cookieParser = require('cookie-parser')
 const bcrypt = require('bcryptjs')
 const User = require('./User.js')
 const Trip = require('./Trip.js')
+const { prepareTrips } = require('./helpers.js')
+
+const nunjucks = require('nunjucks')
 
 const app = express()
-app.set('view engine', 'ejs')
+nunjucks.configure('views', {
+    autoescape: true,
+    express: app,
+    noCache: process.env.NODE_ENV !== 'production'
+})
+app.set('view engine', 'njk')
 app.use(express.static('public'))
 app.use(express.urlencoded({ extended: true }))
 app.use(cookieParser())
@@ -57,8 +65,15 @@ function optionalUser(req, res, next) {
     next()
 }
 
-app.get('/', optionalUser, function (req, res) {
-    res.render('home', { user: req.user })
+app.get('/', optionalUser, async function (req, res) {
+    const trips = await Trip.find({ date: { $gte: new Date() } })
+        .populate('driver', 'name email')
+        .populate('requests.passenger', 'name email')
+        .sort({ date: 1 })
+    res.render('home', {
+        user: req.user,
+        trips: prepareTrips(trips, req.user)
+    })
 })
 
 // ---- Sign up / log in / log out ----
@@ -128,32 +143,24 @@ app.post('/logout', function (req, res) {
     res.redirect('/')
 })
 
-// ---- Trips list and seat requests ----
-
-app.get('/trips', requireLogin, async function (req, res) {
-    const trips = await Trip.find({ date: { $gte: new Date() } })
-        .populate('driver', 'name email')
-        .populate('requests.passenger', 'name email')
-        .sort({ date: 1 })
-    res.render('trip', { trips: trips, userId: req.user.id, user: req.user })
-})
+// ---- Seat requests (the trips list is shown on the home page) ----
 
 app.post('/trips/:id/requests', requireLogin, async function (req, res) {
     const trip = await Trip.findById(req.params.id)
     if (!trip || trip.driver.equals(req.user.id) || countAccepted(trip) >= trip.seats) {
-        return res.redirect('/trips')
+        return res.redirect('/#trajets')
     }
 
     // One request per passenger and per trip.
     for (let i = 0; i < trip.requests.length; i++) {
         if (trip.requests[i].passenger.equals(req.user.id)) {
-            return res.redirect('/trips')
+            return res.redirect('/#trajets')
         }
     }
 
     trip.requests.push({ passenger: req.user.id })
     await trip.save()
-    res.redirect('/trips')
+    res.redirect('/#trajets')
 })
 
 // ---- Dashboard: publish trips and answer requests ----
@@ -163,7 +170,7 @@ async function showDashboard(req, res, status, errorMessage) {
         .populate('driver', 'name email')
         .populate('requests.passenger', 'name email')
         .sort({ _id: -1 })
-    res.status(status).render('dashboard', { trips: trips, user: req.user, error: errorMessage })
+    res.status(status).render('dashboard', { trips: prepareTrips(trips, req.user), user: req.user, error: errorMessage })
 }
 
 app.get('/dashboard', requireLogin, async function (req, res) {
