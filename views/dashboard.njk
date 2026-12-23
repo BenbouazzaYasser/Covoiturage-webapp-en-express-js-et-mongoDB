@@ -1,0 +1,87 @@
+{% extends "layout.njk" %}
+
+{% block title %}Tableau de bord — CovoitGo{% endblock %}
+
+{% block content %}
+<main>
+  <h1>Tableau de bord</h1>
+  <p>Publiez vos propres trajets et répondez aux demandes de places.</p>
+
+  {% if error %}
+    <div role="alert">{{ error }}</div>
+  {% endif %}
+
+  <article id="publier">
+    <h2>Publier un trajet</h2>
+
+    <form action="/dashboard/trips" method="post">
+      <label for="trip-from">Départ</label>
+      <input type="text" id="trip-from" name="from"
+             placeholder="Casablanca" autocomplete="off" required>
+
+      <label for="trip-to">Arrivée</label>
+      <input type="text" id="trip-to" name="to"
+             placeholder="Rabat" autocomplete="off" required>
+
+      <label for="trip-date">Date et heure de départ</label>
+      <input type="datetime-local" id="trip-date" name="date" required>
+
+      <label for="trip-seats">Places</label>
+      <input type="number" id="trip-seats" name="seats"
+             min="1" max="8" step="1" value="3" required>
+
+      <label for="trip-price">Prix / place (DH)</label>
+      <input type="number" id="trip-price" name="price"
+             min="0" step="0.5" placeholder="0">
+
+      Laissez le prix vide pour proposer un trajet gratuit. La date doit être dans le futur.<br>
+      <button type="submit">Publier le trajet</button>
+    </form>
+  </article>
+
+  <h2>Mes trajets</h2>
+
+  {% if trips.length == 0 %}
+    <article>
+      Aucun trajet publié.<br>
+      Remplissez le formulaire pour proposer votre première place.
+    </article>
+  {% endif %}
+
+  {% for trip in trips %}
+    <article>
+      <h3>{{ trip.from }} → {{ trip.to }}</h3>
+      {{ trip.dateLabel }} · {{ trip.priceLabel }} · {{ trip.accepted }} / {{ trip.seats }} places<br>
+      {{ trip.statusLabel }}
+
+      <h4>Demandes</h4>
+
+      {% if trip.requests.length == 0 %}
+        Aucune demande pour le moment.
+      {% endif %}
+
+      {% for request in trip.requests %}
+        <div class="request">
+          {{ request.name }}{% if request.email %}<br>{{ request.email }}{% endif %}<br>
+          Statut : {{ request.statusLabel }}
+          {% if request.isPending %}
+            <br>
+            {% if request.canAccept %}
+              <form action="/dashboard/requests/{{ trip._id }}/{{ request._id }}/accept" method="post">
+                <button type="submit">Accepter</button>
+              </form>
+            {% endif %}
+            <form action="/dashboard/requests/{{ trip._id }}/{{ request._id }}/reject" method="post">
+              <button type="submit">Refuser</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+
+      {% if trip.isComplet %}
+        Ce trajet est complet.
+      {% endif %}
+    </article>
+  {% endfor %}
+</main>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "layout.njk" %}
+
+{% block title %}Connexion — CovoitGo{% endblock %}
+
+{% block content %}
+<main>
+  <article style="max-width: 480px; margin: 0 auto">
+    <h1>Connexion</h1>
+
+    {% if error %}
+      <div role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form action="/login" method="post">
+      <label for="login-email">Adresse email</label>
+      <input type="email" id="login-email" name="email"
+             value="{{ email }}" autocomplete="email" required>
+
+      <label for="login-password">Mot de passe</label>
+      <input type="password" id="login-password" name="password"
+             autocomplete="current-password" minlength="8" required>
+
+      <button type="submit">Se connecter</button>
+    </form>
+
+    Pas encore de compte ? <a href="/signup">Inscrivez-vous</a>
+  </article>
+</main>
+{% endblock %}

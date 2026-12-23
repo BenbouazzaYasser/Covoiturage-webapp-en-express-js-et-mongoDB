@@ -1,28 +1,28 @@
 # CovoitGo — how the frontend works (cheat sheet for the oral)
 
-The frontend is **plain HTML inside EJS templates**, styled by **Pico CSS (classless build)**: `public/pico.classless.min.css`.
-Pico styles standard HTML tags directly, so the HTML contains **no `class` attributes at all**.
+The frontend is **plain HTML inside Nunjucks templates**, styled by a **clean modern custom CSS stylesheet**: `public/style.css`.
+Pico styles were replaced by a bespoke, professional design system featuring a cohesive color palette, smooth shadows, and modern form controls.
 
 ## Files
 
-Every page is a **complete standalone HTML file**: it has its own `<head>`, its own `<header><nav>` bar and its own `<main>`.
-That little bit of repetition (head + nav) is on purpose: each file can be read from top to bottom and shown to the teacher without jumping to another file.
+Every page extends `views/layout.njk` (the shared `<head>` and `<nav>`), and only fills its own `{% block content %}` with a `<main>`. The home page also fills `{% block head %}` (Leaflet CSS) and `{% block scripts %}` (Leaflet + `maps.js`).
 
 | File | Role |
 | --- | --- |
-| `views/home.ejs` | Landing page: title, text, button link "Publier un trajet", link "Trouver un trajet". |
-| `views/login.ejs` | Login card (`<article>`): form posts to `/login`. Server error shown as `<p role="alert"><strong>…</strong></p>`. |
-| `views/signup.ejs` | Signup card: form posts to `/signup`. |
-| `views/trip.ejs` | Future trips (`/trips`): Leaflet map, then a `<ul>` built with `trips.forEach(...)` — one `<li data-from data-to>` per trip, action = request button or status text. |
-| `views/dashboard.ejs` | Publish form, then "Mes trajets" with passenger requests and Accepter / Refuser buttons. |
-| `public/pico.classless.min.css` | Pico CSS 2, classless build (MIT licence), stored locally so the demo works offline. |
-| `public/maps.js` | Leaflet map: reads `data-from` / `data-to` on each trip article and draws markers + a dotted line. |
+| `views/layout.njk` | Shared page skeleton: `<head>`, the `<nav>` bar, and the `title` / `head` / `content` / `scripts` blocks each page fills. |
+| `views/home.njk` | Landing page and trips list: title, text, "Publier un trajet", then `#trajets` with a Leaflet map and one `<article data-from data-to>` per trip (`{% for trip in trips %}`), action = request button or status text. The trips are plain objects prepared by `helpers.js`. |
+| `views/login.njk` | Login card (`<article>`): form posts to `/login`. Server error shown as `<p role="alert"><strong>…</strong></p>`. |
+| `views/signup.njk` | Signup card: form posts to `/signup`. |
+| `views/dashboard.njk` | Publish form, then "Mes trajets" with passenger requests and Accepter / Refuser buttons. Trips come prepared by `helpers.js` (labels, counters, `canAccept`). |
+| `helpers.js` | Server-side display logic: `formatDate`, `formatPrice` (DH) and `prepareTrips`, which adds labels, seat counters and the public-list action (`owner`/`requested`/`full`/`login`/`request`) to each trip. Views only display. |
+| `public/style.css` | Custom, clean, modern CSS stylesheet providing professional typography, card layout, form styling, and responsive navigation. |
+| `public/maps.js` | Leaflet map: one pin per city (no route lines), click a pin for its trips; click anywhere to place a radius filter that hides/shows cards by distance. |
 
-## EJS in one paragraph
+## Nunjucks in one paragraph
 
-EJS lets us mix HTML with JavaScript inside the `.ejs` files: `<% ... %>` runs code (loops, `if`), `<%= ... %>` writes an escaped value (for example a city name), `<%- ... %>` writes raw HTML. That's the only "template language" in the project; the rest of each file is ordinary HTML.
+Nunjucks lets us mix plain HTML with a light templating syntax inside the `.njk` files: `{{ ... }}` writes an escaped value (for example a city name — autoescape is on), `{% if %}` / `{% for %}` / `{% elif %}` run simple display logic, `{% extends %}` + `{% block %}` reuse the shared layout (head + nav live there). The trips themselves are prepared in `helpers.js`, so the templates only loop and print.
 
-The navbar is the same block copied into each file. It shows the email + Déconnexion form when the `user` variable is set, and Connexion / Inscription otherwise. It uses `locals.user` because the login and signup pages are rendered without a `user` variable (so `user` alone would crash there).
+The navbar is written directly in `views/layout.njk`, so it appears on every page. It shows the email + Déconnexion form when `user` is set, and Connexion / Inscription otherwise (`{% if user %}` — an undefined variable is simply falsy in Nunjucks, so the login and signup pages, rendered without a `user`, are safe). All trip computations (accepted seats, remaining places, status labels, owner/requester checks) happen in `helpers.js` on the server, so the templates only loop over prepared objects and print values.
 
 ## What Pico styles for us (standard tags only)
 
@@ -41,7 +41,7 @@ Dark / light theme follows the system setting automatically (`prefers-color-sche
 | Attribute | Why |
 | --- | --- |
 | `id="map"` + `style="height: 400px"` on the trips page | Leaflet needs an element with an id and a height, otherwise the map is invisible. |
-| `data-from="…" data-to="…"` on each trip `<li>` | `maps.js` reads these to know which cities to place on the map. |
+| `data-from="…" data-to="…"` on each trip `<article>` | `maps.js` reads these to know which cities to place on the map. |
 | `role="button"` on big links | Tells the browser/screen reader the link acts as a button; Pico styles it as one. |
 | `style="max-width: 480px; margin: 0 auto"` on login/signup `<article>` | Keeps the login card narrow and centred instead of 1000 px wide. |
 | `required`, `type="email"`, `minlength="8"`, `min`, `max` | Plain HTML validation done by the browser before submitting. |
@@ -58,3 +58,4 @@ Dark / light theme follows the system setting automatically (`prefers-color-sche
 - The frontend uses Pico CSS (classless build): styling comes from standard HTML tags, not from classes.
 - All labels are in French.
 - `server.js`, `User.js`, `Trip.js` were **not** changed: URLs and behaviour are identical.
+- Migrated the templates from EJS to Nunjucks (`{{ }}`, `{% %}`, shared `layout.njk`); URLs, data and behaviour are identical, only the template syntax changed.

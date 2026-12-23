@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}CovoitGo{% endblock %}</title>
+  {% block head %}{% endblock %}
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<nav>
+  <a href="/">CovoitGo</a>
+  <a href="/">Accueil</a>
+  <a href="/dashboard">Tableau de bord</a>
+  {% if user %}
+    <span>{{ user.email }}</span>
+    <form action="/logout" method="post">
+      <button type="submit">Déconnexion</button>
+    </form>
+  {% else %}
+    <a href="/login">Connexion</a>
+    <a href="/signup">Inscription</a>
+  {% endif %}
+</nav>
+
+{% block content %}{% endblock %}
+
+{% block scripts %}{% endblock %}
+</body>
+</html>
