@@ -1,0 +1,78 @@
+{% extends "layout.njk" %}
+
+{% block title %}Mes trajets — CovoitGo{% endblock %}
+
+{% block content %}
+<main>
+  <h1>Mes trajets</h1>
+  <p>Vos trajets passés en tant que conducteur et passager.</p>
+
+  <h2>Comme conducteur</h2>
+  {% if driverTrips.length == 0 %}
+    <article>Aucun trajet passé comme conducteur.</article>
+  {% endif %}
+  {% for trip in driverTrips %}
+    <article>
+      <h3>{{ trip.from }} → {{ trip.to }}</h3>
+      {{ trip.dateLabel }} · {{ trip.priceLabel }} · {{ trip.accepted }} / {{ trip.seats }} places
+      {% if trip.rateTargets.length > 0 %}
+        <h4>Noter les passagers</h4>
+        {% for target in trip.rateTargets %}
+          {% if target.rated %}
+            Vous avez noté {{ target.name }}.
+          {% else %}
+            <form action="/trips/{{ trip._id }}/ratings" method="post">
+              <input type="hidden" name="target" value="{{ target.id }}">
+              <label for="score-d-{{ trip._id }}-{{ target.id }}">Note pour {{ target.name }}</label>
+              <select id="score-d-{{ trip._id }}-{{ target.id }}" name="score" required>
+                <option value="5">5</option>
+                <option value="4">4</option>
+                <option value="3">3</option>
+                <option value="2">2</option>
+                <option value="1">1</option>
+              </select>
+              <label for="comment-d-{{ trip._id }}-{{ target.id }}">Commentaire (optionnel)</label>
+              <textarea id="comment-d-{{ trip._id }}-{{ target.id }}" name="comment" maxlength="1000"></textarea>
+              <button type="submit">Envoyer la note</button>
+            </form>
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+    </article>
+  {% endfor %}
+
+  <h2>Comme passager</h2>
+  {% if passengerTrips.length == 0 %}
+    <article>Aucun trajet passé comme passager.</article>
+  {% endif %}
+  {% for trip in passengerTrips %}
+    <article>
+      <h3>{{ trip.from }} → {{ trip.to }}</h3>
+      {{ trip.dateLabel }} · {{ trip.priceLabel }}{% if trip.driverName %} · Conducteur : <a href="/users/{{ trip.rateTargets[0].id }}">{{ trip.driverName }}</a>{% endif %}
+      {% if trip.rateTargets.length > 0 %}
+        <h4>Noter le conducteur</h4>
+        {% for target in trip.rateTargets %}
+          {% if target.rated %}
+            Vous avez noté {{ target.name }}.
+          {% else %}
+            <form action="/trips/{{ trip._id }}/ratings" method="post">
+              <input type="hidden" name="target" value="{{ target.id }}">
+              <label for="score-p-{{ trip._id }}-{{ target.id }}">Note pour {{ target.name }}</label>
+              <select id="score-p-{{ trip._id }}-{{ target.id }}" name="score" required>
+                <option value="5">5</option>
+                <option value="4">4</option>
+                <option value="3">3</option>
+                <option value="2">2</option>
+                <option value="1">1</option>
+              </select>
+              <label for="comment-p-{{ trip._id }}-{{ target.id }}">Commentaire (optionnel)</label>
+              <textarea id="comment-p-{{ trip._id }}-{{ target.id }}" name="comment" maxlength="1000"></textarea>
+              <button type="submit">Envoyer la note</button>
+            </form>
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+    </article>
+  {% endfor %}
+</main>
+{% endblock %}
