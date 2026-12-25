@@ -1,0 +1,14 @@
+{% extends "layout.njk" %}
+
+{% block title %}{{ profileUser.name }} — CovoitGo{% endblock %}
+
+{% block content %}
+<main>
+  <h1>{{ profileUser.name }}</h1>
+  {% if average != null %}
+    <p>Note moyenne : <strong>{{ average }} / 5</strong> ({{ count }} avis)</p>
+  {% else %}
+    <p>Aucune note pour le moment.</p>
+  {% endif %}
+</main>
+{% endblock %}

@@ -9,23 +9,65 @@
 </head>
 <body>
 
-<nav>
-  <a href="/">CovoitGo</a>
-  <a href="/">Accueil</a>
-  <a href="/dashboard">Tableau de bord</a>
-  {% if user %}
-    <span>{{ user.email }}</span>
-    <form action="/logout" method="post">
-      <button type="submit">Déconnexion</button>
-    </form>
-  {% else %}
-    <a href="/login">Connexion</a>
-    <a href="/signup">Inscription</a>
-  {% endif %}
+<nav class="site-nav" aria-label="Navigation principale">
+  <a class="site-nav__brand" href="/">CovoitGo</a>
+  <button class="site-nav__toggle" type="button" aria-expanded="false" aria-controls="site-nav-menu">
+    <span class="site-nav__toggle-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+    <span class="sr-only">Ouvrir le menu</span>
+  </button>
+
+  <div class="site-nav__menu" id="site-nav-menu">
+    <div class="site-nav__links">
+      <a href="/">Accueil</a>
+      <a href="/dashboard">Tableau de bord</a>
+      <a href="/trips/history">Mes trajets</a>
+    </div>
+    <div class="site-nav__account">
+      {% if user %}
+        <span>{{ user.email }}</span>
+        <a href="/users/{{ user.id }}">Mon profil</a>
+        <form action="/logout" method="post">
+          <button type="submit">Déconnexion</button>
+        </form>
+      {% else %}
+        <a href="/login">Connexion</a>
+        <a href="/signup">Inscription</a>
+      {% endif %}
+    </div>
+  </div>
 </nav>
 
 {% block content %}{% endblock %}
 
 {% block scripts %}{% endblock %}
+<script>
+  (() => {
+    const nav = document.querySelector('.site-nav');
+    const toggle = nav?.querySelector('.site-nav__toggle');
+    const menu = nav?.querySelector('.site-nav__menu');
+
+    if (!nav || !toggle || !menu) return;
+
+    const setMenuState = (isOpen) => {
+      nav.classList.toggle('is-open', isOpen);
+      toggle.setAttribute('aria-expanded', String(isOpen));
+      toggle.querySelector('.sr-only').textContent = isOpen ? 'Fermer le menu' : 'Ouvrir le menu';
+    };
+
+    toggle.addEventListener('click', () => setMenuState(!nav.classList.contains('is-open')));
+    menu.addEventListener('click', (event) => {
+      if (event.target.closest('a')) setMenuState(false);
+    });
+    document.addEventListener('click', (event) => {
+      if (!nav.contains(event.target)) setMenuState(false);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        setMenuState(false);
+        toggle.focus();
+      }
+    });
+  })();
+</script>
 </body>
 </html>

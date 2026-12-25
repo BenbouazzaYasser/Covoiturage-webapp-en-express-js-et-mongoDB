@@ -2,49 +2,77 @@
 
 {% block title %}CovoitGo — Covoiturage entre particuliers{% endblock %}
 
-{% block head %}
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-{% endblock %}
-
 {% block content %}
 <main>
   <h1>Partagez la route, partagez les frais.</h1>
+
   <p>
     Vous conduisez ? Publiez votre trajet. Vous voyagez ?
     Trouvez une place sur le trajet d'un autre membre.
   </p>
   <a href="/dashboard#publier" role="button">Publier un trajet</a>
 
+
   <h2 id="trajets">Trajets disponibles</h2>
 
+  <article>
+    <form action="/#trajets" method="get">
+      <label for="search-from">Départ</label>
+      <select id="search-from" name="from">
+        <option value="">Toutes les villes</option>
+        {% for city in cities %}
+          <option value="{{ city.name }}" {% if filters.from == city.name %}selected{% endif %}>{{ city.name }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="search-to">Arrivée</label>
+      <select id="search-to" name="to">
+        <option value="">Toutes les villes</option>
+        {% for city in cities %}
+          <option value="{{ city.name }}" {% if filters.to == city.name %}selected{% endif %}>{{ city.name }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="search-date">Date</label>
+      <input type="date" id="search-date" name="date" value="{{ filters.date }}">
+
+      <label for="search-max-price">Prix maximum (DH)</label>
+      <input type="number" id="search-max-price" name="maxPrice" min="0" step="0.5" value="{{ filters.maxPrice }}">
+
+      <button type="submit">Rechercher</button>
+    </form>
+  </article>
+
+  {% if error %}
+    <div role="alert">{{ error }}</div>
+  {% endif %}
+
   {% if trips.length == 0 %}
-    <article>
-      Aucun trajet pour le moment.<br>
-      Revenez bientôt, ou publiez votre propre trajet.<br>
-      <a href="/dashboard#publier" role="button">Publier un trajet</a>
-    </article>
+  <article>
+    Aucun trajet pour le moment.<br>
+
+    Revenez bientôt, ou publiez votre propre trajet.<br>
+    <a href="/dashboard#publier" role="button">Publier un trajet</a>
+  </article>
   {% else %}
-    <div id="map" style="height: 400px" aria-label="Carte des trajets"></div>
-
-    <div class="map-filter">
-      <label for="radius">Rayon : <strong id="radius-label">Choisissez un point sur la carte</strong></label>
-      <input type="range" id="radius" min="10" max="300" step="10" value="100" disabled>
-      <button type="button" id="radius-reset" disabled>Réinitialiser</button>
-      <span id="radius-info">Cliquez sur la carte pour filtrer les trajets autour d'un point.</span>
-    </div>
-
     {% for trip in trips %}
-      <article id="trip-{{ trip._id }}" data-trip-id="{{ trip._id }}" data-from="{{ trip.from }}" data-to="{{ trip.to }}" data-driver="{{ trip.driverName or '' }}" data-date="{{ trip.dateLabel }}" data-price="{{ trip.priceLabel }}" data-remaining="{{ trip.remaining }}" data-seats-total="{{ trip.seats }}">
+      <article id="trip-{{ trip._id }}">
         <h3>{{ trip.from }} → {{ trip.to }}</h3>
         {{ trip.dateLabel }}{% if trip.driverName %} · Conducteur : {{ trip.driverName }}{% endif %}<br>
-        Prix : {{ trip.priceLabel }}<br>
+        Prix : {{ trip.priceLabel }}<br />
         Places : {{ trip.remaining }} / {{ trip.seats }}<br>
         {% if trip.action == 'owner' %}
           Votre trajet — <a href="/dashboard">Gérer les demandes</a>
+
         {% elif trip.action == 'unavailable' %}
           Indisponible
         {% elif trip.action == 'requested' %}
           {{ trip.myRequestLabel }}
+          {% if trip.canCancel %}
+            <form action="/trips/{{ trip._id }}/requests/{{ trip.myRequestId }}/cancel" method="post">
+              <button type="submit">Annuler ma réservation</button>
+            </form>
+          {% endif %}
         {% elif trip.action == 'full' %}
           Complet
         {% elif trip.action == 'login' %}
@@ -52,15 +80,11 @@
         {% else %}
           <form action="/trips/{{ trip._id }}/requests" method="post">
             <button type="submit">Demander une place</button>
+
           </form>
         {% endif %}
       </article>
     {% endfor %}
   {% endif %}
 </main>
-{% endblock %}
-
-{% block scripts %}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="/maps.js"></script>
 {% endblock %}

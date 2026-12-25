@@ -9,6 +9,7 @@
 
   {% if error %}
     <div role="alert">{{ error }}</div>
+
   {% endif %}
 
   <article id="publier">
@@ -16,12 +17,20 @@
 
     <form action="/dashboard/trips" method="post">
       <label for="trip-from">Départ</label>
-      <input type="text" id="trip-from" name="from"
-             placeholder="Casablanca" autocomplete="off" required>
+      <select id="trip-from" name="from" required>
+        <option value="" disabled selected>Choisir une ville</option>
+        {% for city in cities %}
+          <option value="{{ city.name }}">{{ city.name }}</option>
+        {% endfor %}
+      </select>
 
       <label for="trip-to">Arrivée</label>
-      <input type="text" id="trip-to" name="to"
-             placeholder="Rabat" autocomplete="off" required>
+      <select id="trip-to" name="to" required>
+        <option value="" disabled selected>Choisir une ville</option>
+        {% for city in cities %}
+          <option value="{{ city.name }}">{{ city.name }}</option>
+        {% endfor %}
+      </select>
 
       <label for="trip-date">Date et heure de départ</label>
       <input type="datetime-local" id="trip-date" name="date" required>
@@ -31,6 +40,7 @@
              min="1" max="8" step="1" value="3" required>
 
       <label for="trip-price">Prix / place (DH)</label>
+
       <input type="number" id="trip-price" name="price"
              min="0" step="0.5" placeholder="0">
 
@@ -39,7 +49,10 @@
     </form>
   </article>
 
+  <!-- liste des trajets du conducteur connecte -->
+
   <h2>Mes trajets</h2>
+
 
   {% if trips.length == 0 %}
     <article>
@@ -51,6 +64,7 @@
   {% for trip in trips %}
     <article>
       <h3>{{ trip.from }} → {{ trip.to }}</h3>
+
       {{ trip.dateLabel }} · {{ trip.priceLabel }} · {{ trip.accepted }} / {{ trip.seats }} places<br>
       {{ trip.statusLabel }}
 
@@ -62,6 +76,7 @@
 
       {% for request in trip.requests %}
         <div class="request">
+
           {{ request.name }}{% if request.email %}<br>{{ request.email }}{% endif %}<br>
           Statut : {{ request.statusLabel }}
           {% if request.isPending %}
@@ -73,6 +88,7 @@
             {% endif %}
             <form action="/dashboard/requests/{{ trip._id }}/{{ request._id }}/reject" method="post">
               <button type="submit">Refuser</button>
+
             </form>
           {% endif %}
         </div>
@@ -84,4 +100,5 @@
     </article>
   {% endfor %}
 </main>
+
 {% endblock %}
